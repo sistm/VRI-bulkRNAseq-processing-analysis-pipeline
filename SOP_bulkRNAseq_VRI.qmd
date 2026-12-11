@@ -94,7 +94,7 @@ format:
         \pagestyle{empty}
         \usepackage{amssymb}
 bibliography: references.bib
-csl: vri-compact-numeric.csl
+csl: compact-numeric.csl
 link-citations: true
 crossref:
   sec-prefix: "§"
