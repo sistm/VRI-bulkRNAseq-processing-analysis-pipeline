@@ -1,5 +1,9 @@
 ---
 format:
+  html:
+    embed-resources: true
+    number-sections: true
+    number-depth: 1
   pdf:
     documentclass: article
     pdf-engine: xelatex
