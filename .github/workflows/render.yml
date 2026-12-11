@@ -1,0 +1,35 @@
+name: Render pdf & html
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-texgyre fonts-dejavu-core
+          mkdir -p ~/.fonts && cp fonts/*.ttf ~/.fonts/ && fc-cache -f
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          tinytex: true
+      - name: Render HTML and PDF
+        run: |
+          quarto render VRI_RNAseq_SOP_v0.99.qmd
+          mkdir _site
+          cp VRI_RNAseq_SOP_v0.99.html _site/index.html
+          cp VRI_RNAseq_SOP_v0.99.pdf _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
