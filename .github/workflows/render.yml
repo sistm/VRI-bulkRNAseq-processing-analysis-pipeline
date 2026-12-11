@@ -24,10 +24,10 @@ jobs:
           tinytex: true
       - name: Render HTML and PDF
         run: |
-          quarto render VRI_RNAseq_SOP_v0.99.qmd
+          quarto render SOP_bulkRNAseq_VRI.qmd
           mkdir _site
-          cp VRI_RNAseq_SOP_v0.99.html _site/index.html
-          cp VRI_RNAseq_SOP_v0.99.pdf _site/
+          cp SOP_bulkRNAseq_VRI.html _site/index.html
+          cp SOP_bulkRNAseq_VRI.pdf _site/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
