@@ -1,0 +1,254 @@
+---
+format:
+  pdf:
+    documentclass: article
+    pdf-engine: xelatex
+    papersize: a4
+    geometry:
+      - top=1.1cm
+      - bottom=1.2cm
+      - left=1.3cm
+      - right=1.3cm
+    fontsize: 11pt
+    mainfont: TeX Gyre Pagella
+    monofont: DejaVu Sans Mono
+    highlight-style: tango
+    number-sections: true
+    number-depth: 1
+    include-in-header:
+      text: |
+        \usepackage{xcolor}
+        \definecolor{accent}{HTML}{2F6E98}
+        \definecolor{accentdark}{HTML}{00406A}
+        \definecolor{accentlight}{HTML}{E0DBCE}
+        \definecolor{navy}{HTML}{00406A}
+        \definecolor{codebg}{HTML}{F5F3EE}
+        \definecolor{warnbg}{HTML}{FFF6E5}
+        \definecolor{warnline}{HTML}{E69F00}
+        \AtBeginDocument{\hypersetup{colorlinks=true, linkcolor=accentdark, urlcolor=accentdark, citecolor=accentdark}}
+        \usepackage{fontspec}
+        \newfontfamily\headfont{Fira Sans}[BoldFont={Fira Sans SemiBold}]
+        \usepackage{enumitem}
+        \setlist{nosep}
+        \setlist[itemize,1]{leftmargin=1.1em, label={\color{accent}\small$\blacktriangleright$}}
+        \setlist[itemize,2]{leftmargin=1em, label={\color{accent}\scriptsize$\triangleright$}}
+        \setlength{\parskip}{0.18em}
+        \setlength{\parindent}{0pt}
+        \usepackage{titlesec}
+        \titleformat{\section}{\headfont\large\bfseries\color{navy}}{}{0pt}{\colorbox{accent}{\makebox[1.2em]{\color{white}\thesection}}\hspace{0.45em}}
+        \titlespacing*{\section}{0pt}{0.6em}{0.2em}
+        \renewcommand{\thesection}{\arabic{section}}
+        \usepackage[most]{tcolorbox}
+        \usepackage{fvextra}
+        \fvset{fontsize=\footnotesize}
+        \renewenvironment{Shaded}{\begin{tcolorbox}[breakable, enhanced, colback=codebg, colframe=codebg, boxrule=0pt, borderline west={2pt}{0pt}{accent}, arc=1pt, left=4pt, right=2pt, top=1pt, bottom=1pt, before skip=2pt, after skip=3pt]}{\end{tcolorbox}}
+        \newtcolorbox{warnbox}{enhanced, colback=warnbg, colframe=warnbg, boxrule=0pt, borderline west={2.5pt}{0pt}{warnline}, arc=1pt, left=5pt, right=4pt, top=2pt, bottom=2pt, before skip=3pt, after skip=3pt, fontupper=\small}
+        \usepackage{booktabs}
+        \usepackage{colortbl}
+        \usepackage{etoolbox}
+        \AtBeginEnvironment{longtable}{\small\rowcolors{2}{codebg}{white}}
+        \setlength{\LTpre}{0.15em}
+        \setlength{\LTpost}{0.1em}
+        \renewcommand{\arraystretch}{1.05}
+        \usepackage{tikz}
+        \usetikzlibrary{positioning, arrows.meta}
+        \usepackage{multicol}
+        \usepackage{xurl}
+        \usepackage{graphicx}
+        \pagestyle{empty}
+        \usepackage{amssymb}
+bibliography: references.bib
+csl: compact-numeric.csl
+link-citations: true
+crossref:
+  sec-prefix: "§"
+---
+
+```{=latex}
+\begin{tcolorbox}[enhanced, colback=white, colframe=white, boxrule=0pt, arc=0pt, left=0pt, right=0pt, top=0pt, bottom=4pt, borderline south={2pt}{0pt}{navy}]
+\begin{minipage}[c]{0.235\linewidth}
+\includegraphics[width=\linewidth]{logo-vri.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.74\linewidth}
+{\headfont\color{navy}\bfseries\Large Bulk RNA-seq of whole blood (Tempus) and PBMC\\in large human cohorts: recommended pipeline}\\[0.35em]
+{\headfont\small\color{accent}VRI Shared protocol for the processing and analysis of bulk RNA-seq data}\\[0.1em]
+{\headfont\small\color{navy}Quentin Laval, Cécile Lefebvre, Boris P. Hejblum}\hfill{\headfont\small\color{accent}Version 0.99, December 2026}
+\end{minipage}
+\end{tcolorbox}
+\vspace{-0.1em}
+\begin{center}
+\begin{tikzpicture}[node distance=0.2cm,
+  st/.style={draw=accent, fill=codebg, rounded corners=2pt, line width=0.6pt, font=\headfont\scriptsize, align=center, minimum height=0.72cm, text width=2.02cm, inner sep=1pt},
+  ar/.style={-{Stealth[length=3pt]}, accentdark, line width=0.6pt}]
+\node[st] (a) {Design\\\textcolor{accentdark}{balanced plates}};
+\node[st, right=of a] (b) {fastp\\\textcolor{accentdark}{adapters, poly-G}};
+\node[st, right=of b] (c) {Salmon\\\textcolor{accentdark}{genome decoys}};
+\node[st, right=of c] (d) {tximport\\\textcolor{accentdark}{GTF tx2gene}};
+\node[st, right=of d] (e) {QC gate\\\textcolor{accentdark}{RIN, MAD flags}};
+\node[st, right=of e] (f) {ComBat\_seq\\\textcolor{accentdark}{arm×time kept}};
+\node[st, right=of f] (g) {TMM log$_2$CPM\\\textcolor{accentdark}{vst() for PCA}};
+\node[st, right=of g] (h) {dearseq\\\textcolor{accentdark}{genes, modules}};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g,g/h} \draw[ar] (\x) -- (\y);
+\end{tikzpicture}
+\end{center}
+\vspace{0.1em}
+```
+
+# Design {#sec-design}
+
+Batches planned with the statistician before any processing: batch correction is only possible if technical and biological factors are not confounded.
+
+- **Samples and libraries** 
+    - *Whole blood in Tempus tubes*  
+      Total RNA: Tempus Spin RNA Isolation Kit (Invitrogen).  
+      Globin mRNA removal: GLOBINclear-Human Kit (Ambion).  
+      Libraries: Illumina Stranded mRNA Prep, Ligation (poly(A) selection, 25 to 1000 ng of intact RNA). 
+      Sequencing: NextSeq 2000, 200-cycle XLEAP-SBS reagents, 2×100 bp paired-end. 
+      Target: ≥ 50 M read pairs per sample.
+    - *PBMC*: same protocol, without globin depletion.
+- **Allocation.** Arm × time point balanced across *extraction plates*, *library plates* and *sequencing runs*. One pooled-RNA reference per library plate (plate-to-plate drift), and try to rely on constant kit lots.
+- **Sample sheet.** Sample ID, participant, time point, arm, sex, age, extraction batch, RIN, globin depletion batch, library plate, kit lot, sequencing run. Used by the QC gate (@sec-qc) and the batch assessment (@sec-batch).
+- **Globin.** Depletion mainly recovers sequencing depth [@harrington2020globin]. `GLOBINclear` run in batches: residual globin monitored (@sec-qc), depletion batch treated as a potential batch effect (@sec-batch). *PBMC*: globin reads close to zero, used as a red-cell contamination check.
+
+# Reference {#sec-reference}
+
+GENCODE 50 (June 2026) on the GRCh38 primary assembly (no alternative haplotypes) [@mudge2025gencode]. Salmon index with the full genome as *decoy* [@srivastava2020alignment]: reads from unannotated regions (introns, intergenic transcription) absorbed by the decoy rather than forced onto the closest transcript. Index built once and frozen for the whole study (a new annotation changes gene definitions and counts); md5 checksum archived (@sec-repro).
+
+```bash
+zgrep '^>' GRCh38.primary_assembly.genome.fa.gz | cut -d ' ' -f 1 | tr -d '>' > decoys.txt
+cat gencode.v50.transcripts.fa.gz GRCh38.primary_assembly.genome.fa.gz > gentrome.fa.gz
+salmon index -t gentrome.fa.gz -d decoys.txt -k 31 --gencode -p 16 -i idx_gc50
+```
+
+# Read QC and trimming {#sec-trimming}
+
+- fastp before/after reports, aggregated with MultiQC [@ewels2016multiqc]: adapter and poly-G content, failing runs.
+- **fastp** [@chen2025fastp], restricted to: adapter `ACTGTCTCTTATACACATCT` (Illumina Stranded mRNA Prep); first base of each read (T overhang added at ligation, removal recommended by Illumina); poly-G tails (two-colour chemistry of the NextSeq 2000, where "no signal" is called G); minimum length 31 bp, the k-mer size of the index. Pairs with a read below 31 bp discarded.
+- No quality trimming or filtering: quality trimming shifts expression estimates [@williams2016trimming], and gene-level quantification does not require it [@liao2020trimming].
+
+```bash
+FASTP_ARGS="--adapter_sequence ACTGTCTCTTATACACATCT --adapter_sequence_r2 ACTGTCTCTTATACACATCT \
+  --trim_front1 1 --trim_front2 1 --trim_poly_g --disable_quality_filtering --length_required 31"
+```
+
+# Quantification: Salmon selective alignment [@patro2017salmon] {#sec-quant}
+
+- **One Salmon run per sample, all its sequencing runs together.** Top-up runs of a library are technical replicates: joint quantification gives one consistent estimate. Summing `quant.sf` files across Salmon runs is valid for read counts only (not TPM, not effective lengths) and requires manual matching. nf-core/rnaseq [@ewels2020nfcore] (trimming with fastp included): one samplesheet row per FASTQ pair, **same `sample` ID** (reads concatenated before quantification).
+- `--gcBias --seqBias`: correction of fragment GC-content and sequence-specific (priming) biases [@patro2017salmon]. Reverse-stranded libraries: `strandedness = reverse` in the samplesheet (Salmon library type `ISR`); compatibility checked in the QC gate (@sec-qc).
+- One Salmon version per study. Salmon 2.x (rewrite, new index format) only after a ~20-sample pilot with unchanged gene counts versus 1.12.
+
+```bash
+nextflow run nf-core/rnaseq -r 3.28.0 -profile apptainer -resume --input samples.csv --outdir res \
+  --trimmer fastp --extra_fastp_args "$FASTP_ARGS" --skip_fastqc --fasta GRCh38.primary_assembly.genome.fa.gz \
+  --gtf gencode.v50.primary_assembly.annotation.gtf.gz --gencode --salmon_index idx_gc50 \
+  --skip_alignment --pseudo_aligner salmon --extra_salmon_quant_args "--gcBias --seqBias"
+```
+
+# Gene-level matrix (`R`) {#sec-matrix}
+
+- `tximport` [@soneson2016tximport], `countsFromAbundance = "lengthScaledTPM"`: counts corrected for between-sample differences in average transcript length, usable by count-based methods.
+- Transcript-to-gene table and gene names from the **same GTF** as the index (no biomaRt which queries the current Ensembl release, itself drifting away from the quantification annotation).
+- **No gene filtering**, except genes with zero variance across samples (untestable).
+
+```{=latex}
+\begin{warnbox}
+\raggedright\textbf{\color{warnline}Sample order.} Join counts and metadata by sample ID, never by position:
+\texttt{stopifnot(identical(colnames(counts), coldata\$sample\_id))} before every step.
+\end{warnbox}
+```
+
+```r
+txi <- tximport::tximport(files, type = "salmon", tx2gene = tx2gene,
+                          countsFromAbundance = "lengthScaledTPM")
+counts <- round(txi$counts)
+counts <- counts[apply(counts, 1, var) > 0, ]
+```
+
+# Quality control gate {#sec-qc}
+
+Single MultiQC report. Thresholds **cohort-relative** (median ± 3 MAD over the whole cohort), except RIN and strandedness: absolute values depend on protocol and RNA quality. Flags then examined plate by plate (a whole plate flagged = processing failure). A flag triggers an inspection, not an exclusion; only exception: RIN, at the sample level, keeping the participant's other time points. Every exclusion recorded with its reason in a versioned file.
+
+| Metric | Source | Flag and action |
+|:----------------------------------|:-----------------------|:----------------------------------------------|
+| RIN | sample sheet | < 6: remove the **sample**, not the participant |
+| Read pairs, adapter and poly-G content | fastp | low tail |
+| Mapping rate | `meta_info.json` | low tail |
+| Strandedness | `lib_format_counts.json` | few fragments compatible with `ISR` |
+| Globin (*HBA1/2*, *HBB*), *MT-RNR1/2* | gene counts | high tail; whole plate high = depletion failure |
+| *XIST* vs *RPS4Y1*, *DDX3Y*, *KDM5D* | log$_2$-CPM | mismatch with recorded sex: sample swap? |
+| Outliers, batch share | PCA (`vst()`), PVCA [@li2009pvca] | isolated samples; large batch share (@sec-batch) |
+
+# Batch correction and normalization {#sec-batch}
+
+- **Assessment.** `DESeq2::vst()` [@love2014deseq2], PCA and `sistmr::PVCA` (share of variance per recorded factor: plate, globin depletion batch, arm, time, RIN…).
+- **Correction**, if needed: `sva::ComBat_seq` [@zhang2020combatseq] once, **on raw counts**, arm × time protected through `group`; adjusted counts remain integers. Library size not a batch variable (handled by normalization). PCA and PVCA repeated after correction. Two-step correction can overstate significance when groups are unevenly spread across batches [@nygaard2016batch]: hence the balanced design (@sec-design) and the one-step sensitivity analysis (@sec-de).
+- **Normalization.** Always **TMM + log$_2$-CPM** [@robinson2010tmm] (`sistmr::counts_normalization` default). TMM assumes most genes are not differentially expressed and corrects the compositional bias of whole blood (neutrophil shifts, residual globin). `TMMwsp` for zero-heavy, low-input data (e.g. finger-prick).
+- **Exploration.** `vst()` then **PCA**, not UMAP or t-SNE: linear, global structure preserved, interpretable axes.
+
+```r
+vsd_raw <- DESeq2::vst(counts)
+counts_c <- sva::ComBat_seq(counts, batch = coldata$plate,
+                            group = interaction(coldata$arm, coldata$time))
+vsd <- DESeq2::vst(counts_c)
+logcpm <- sistmr::counts_normalization(counts_c, MARGIN = "col", norm_method = "TMM", plot = FALSE)
+```
+
+# Differential expression {#sec-de}
+
+- **Primary: dearseq** [@gauthier2020dearseq], variance component score test, no assumption on the count distribution. Asymptotic test from 25 samples per group, permutation test below. Repeated measures: participant identifier in `sample_group`. Benjamini–Hochberg adjustment (`adjPval`), 5% FDR.
+- **Effect sizes.** log$_2$ fold changes from log$_2$-CPM; volcano plots with `sistmr::volcanoPlot`. Any fold-change filter fixed before the analysis, descriptive only.
+- **Sensitivity: voom-limma** [@law2014voom] with `dream` [@hoffman2021dream] (random intercept per participant, gene-specific), on uncorrected counts with batch as a covariate (one-step alternative to @sec-batch). All the more important with the dearseq permutation test, which can suffer from limited statistical power [@hejblum2024neglecting]. Fold-change thresholds tested formally with TREAT [@mccarthy2009treat] (`variancePartition::getTreat`).
+- **No parametric count models** (DESeq2, edgeR) as primary analysis in large cohorts: inflated false discovery rates [@li2022exaggerated]. Benchmarks of this question: normalization before permutation, otherwise artificial false positives [@hejblum2024neglecting].
+- **Gene modules.** `dearseq::dgsa_seq` (time-course gene set test of [@agniel2017tcgsaseq]) with BloodGen3 [@altman2021bloodgen3] or BTM [@li2014btm]; same FDR and effect-size rules; `sistmr::Fingerprint` and module trajectories.
+
+```r
+res <- dearseq::dear_seq(exprmat = as.matrix(logcpm), preprocessed = TRUE,
+  variables2test = model.matrix(~ time, data = coldata)[, -1, drop = FALSE],
+  covariates = model.matrix(~ sex + age, data = coldata),
+  sample_group = coldata$participant, which_test = "asymptotic")
+```
+
+# Reproducibility and data sharing {#sec-repro}
+
+- Archived with each analysis: pipeline `software_versions.yml`, md5 checksum of the Salmon index, `renv.lock` of the R session.
+- Raw FASTQ: [ENA](https://www.ebi.ac.uk/ena/browser/) (European Nucleotide Archive) by default; [EGA](https://ega-archive.org/) (European Genome-phenome Archive) when participant consent requires controlled access.
+- Analysis code: [Zenodo](https://zenodo.org/).
+
+```{=latex}
+\vspace{0.3em}{\large\headfont\bfseries\color{navy} References}\par\vspace{0.1em}\scriptsize
+\begin{multicols}{3}\raggedright
+```
+
+::: {#refs}
+:::
+
+```{=latex}
+\end{multicols}
+```
+
+```{=latex}
+\vspace{0.3em}{\large\headfont\bfseries\color{navy} Software}\par\vspace{0.1em}\scriptsize
+\begin{multicols}{3}\raggedright
+\begin{itemize}[leftmargin=0.8em, label={}]
+\item \textbf{Nextflow}: \href{https://www.nextflow.io}{\nolinkurl{nextflow.io}}
+\item \textbf{nf-core/rnaseq}: \href{https://nf-co.re/rnaseq}{\nolinkurl{nf-co.re/rnaseq}}
+\item \textbf{Apptainer}: \href{https://apptainer.org}{\nolinkurl{apptainer.org}}
+\item \textbf{fastp}: \href{https://github.com/OpenGene/fastp}{\nolinkurl{github.com/OpenGene/fastp}}
+\item \textbf{Salmon}: \href{https://github.com/COMBINE-lab/salmon}{\nolinkurl{github.com/COMBINE-lab/salmon}}
+\item \textbf{MultiQC}: \href{https://github.com/MultiQC/MultiQC}{\nolinkurl{github.com/MultiQC/MultiQC}}
+\item \textbf{GENCODE}: \href{https://www.gencodegenes.org}{\nolinkurl{gencodegenes.org}}
+\item \textbf{tximport}: \href{https://bioconductor.org/packages/tximport}{\nolinkurl{bioconductor.org/packages/tximport}}
+\item \textbf{DESeq2}: \href{https://bioconductor.org/packages/DESeq2}{\nolinkurl{bioconductor.org/packages/DESeq2}}
+\item \textbf{edgeR}: \href{https://bioconductor.org/packages/edgeR}{\nolinkurl{bioconductor.org/packages/edgeR}}
+\item \textbf{sva (ComBat\_seq)}: \href{https://bioconductor.org/packages/sva}{\nolinkurl{bioconductor.org/packages/sva}}
+\item \textbf{sistmr}: \href{https://github.com/sistm/sistmr}{\nolinkurl{github.com/sistm/sistmr}}
+\item \textbf{dearseq}: \href{https://bioconductor.org/packages/dearseq}{\nolinkurl{bioconductor.org/packages/dearseq}}
+\item \textbf{limma}: \href{https://bioconductor.org/packages/limma}{\nolinkurl{bioconductor.org/packages/limma}}
+\item \textbf{variancePartition (dream)}: \href{https://bioconductor.org/packages/variancePartition}{\nolinkurl{bioconductor.org/packages/variancePartition}}
+\item \textbf{BloodGen3Module}: \href{https://bioconductor.org/packages/BloodGen3Module}{\nolinkurl{bioconductor.org/packages/BloodGen3Module}}
+\item \textbf{tmod (BTM gene sets)}: \href{https://cran.r-project.org/package=tmod}{\nolinkurl{cran.r-project.org/package=tmod}}
+\item \textbf{renv}: \href{https://rstudio.github.io/renv/}{\nolinkurl{rstudio.github.io/renv}}
+\end{itemize}
+\end{multicols}
+```
+
