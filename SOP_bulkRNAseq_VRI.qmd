@@ -1,9 +1,41 @@
 ---
 format:
   html:
+    pagetitle: "VRI shared protocol: bulk RNA-seq pipeline"
     embed-resources: true
     number-sections: true
     number-depth: 1
+    include-in-header:
+      text: |
+        <style>
+        :root { --accent:#2F6E98; --navy:#00406A; --codebg:#F5F3EE; --warnbg:#FFF6E5; --warnline:#E69F00; }
+        body { font-family: "TeX Gyre Pagella", Palatino, "Palatino Linotype", Georgia, serif; }
+        h1, h2, .sop-title, .sop-subtitle, .sop-meta, .sop-step { font-family: "Fira Sans", "Helvetica Neue", Arial, sans-serif; }
+        a { color: var(--navy); }
+        .sop-header { display:flex; align-items:center; gap:1.2rem; border-bottom:3px solid var(--navy); padding-bottom:.6rem; margin-bottom:.8rem; }
+        .sop-header img { width:190px; flex-shrink:0; }
+        .sop-title { color:var(--navy); font-size:1.3rem; font-weight:600; line-height:1.2; margin:0 0 .3rem 0; border:none; }
+        .sop-subtitle { color:var(--accent); margin:0 0 .15rem 0; }
+        .sop-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; color:var(--navy); margin:0; font-size:.95rem; }
+        .sop-meta span:last-child { color:var(--accent); }
+        .sop-strip { display:grid; grid-template-columns: repeat(7, minmax(0,1fr) auto) minmax(0,1fr); align-items:center; gap:.15rem; margin:.4rem 0 1.2rem 0; }
+        .sop-step { border:1.5px solid var(--accent); background:var(--codebg); border-radius:4px; padding:.12rem .22rem; font-size:.68rem; text-align:center; line-height:1.25; }
+        .sop-step small { display:block; color:var(--navy); font-size:.64rem; }
+        .sop-arrow { color:var(--navy); font-size:.6rem; }
+        h1 { color:var(--navy); font-weight:600; font-size:1.55rem; border-bottom:none; margin-top:1.6rem; }
+        h1 .header-section-number { background:var(--accent); color:#fff; padding:0 .4rem; margin-right:.5rem; border-radius:2px; }
+        .sop-unnumbered { color:var(--navy); font-weight:600; font-size:1.55rem; margin-top:1.6rem; border-bottom:none; }
+        ul > li::marker { content:"\25B6\00A0\00A0"; color:var(--accent); font-size:.75em; }
+        ul ul > li::marker { content:"\25B7\00A0\00A0"; font-size:.65em; }
+        .warnbox { background:var(--warnbg); border-left:4px solid var(--warnline); padding:.5rem .8rem; margin:.6rem 0; }
+        .warnbox strong { color:var(--warnline); }
+        div.sourceCode { background:var(--codebg); border-left:3px solid var(--accent); }
+        #refs { column-count:2; column-gap:2rem; font-size:.85rem; }
+        #refs .csl-entry { break-inside:avoid; margin-bottom:.3rem; }
+        .software ul { column-count:3; column-gap:1.5rem; font-size:.85rem; padding-left:0; list-style:none; }
+        .software li::marker { content:none; }
+        @media (max-width: 700px) { .sop-strip { display:flex; flex-wrap:wrap; } #refs, .software ul { column-count:1; } .sop-header { flex-direction:column; align-items:flex-start; } }
+        </style>
   pdf:
     documentclass: article
     pdf-engine: xelatex
@@ -39,8 +71,8 @@ format:
         \setlength{\parskip}{0.18em}
         \setlength{\parindent}{0pt}
         \usepackage{titlesec}
-        \titleformat{\section}{\headfont\large\bfseries\color{navy}}{}{0pt}{\colorbox{accent}{\makebox[1.2em]{\color{white}\thesection}}\hspace{0.45em}}
-        \titlespacing*{\section}{0pt}{0.6em}{0.2em}
+        \titleformat{\section}{\headfont\Large\bfseries\color{navy}}{}{0pt}{\colorbox{accent}{\makebox[1.1em]{\color{white}\thesection}}\hspace{0.5em}}
+        \titlespacing*{\section}{0pt}{0.8em}{0.3em}
         \renewcommand{\thesection}{\arabic{section}}
         \usepackage[most]{tcolorbox}
         \usepackage{fvextra}
@@ -62,7 +94,7 @@ format:
         \pagestyle{empty}
         \usepackage{amssymb}
 bibliography: references.bib
-csl: compact-numeric.csl
+csl: vri-compact-numeric.csl
 link-citations: true
 crossref:
   sec-prefix: "§"
@@ -96,6 +128,34 @@ crossref:
 \end{tikzpicture}
 \end{center}
 \vspace{0.1em}
+```
+
+```{=html}
+<header class="sop-header">
+  <img src="logo-vri.svg" alt="Vaccine Research Institute logo">
+  <div>
+    <p class="sop-title">Bulk RNA-seq of whole blood (Tempus) and PBMC<br>in large human cohorts: recommended pipeline</p>
+    <p class="sop-subtitle">VRI Shared protocol for the processing and analysis of bulk RNA-seq data</p>
+    <p class="sop-meta"><span>Quentin Laval, Cécile Lefebvre, Boris P. Hejblum</span><span>Version 0.99, December 2026</span></p>
+  </div>
+</header>
+<div class="sop-strip">
+  <div class="sop-step">Design<small>balanced plates</small></div>
+  <span class="sop-arrow">&#9656;</span>
+  <div class="sop-step">fastp<small>adapters, poly-G</small></div>
+  <span class="sop-arrow">&#9656;</span>
+  <div class="sop-step">Salmon<small>genome decoys</small></div>
+  <span class="sop-arrow">&#9656;</span>
+  <div class="sop-step">tximport<small>GTF tx2gene</small></div>
+  <span class="sop-arrow">&#9656;</span>
+  <div class="sop-step">QC gate<small>RIN, MAD flags</small></div>
+  <span class="sop-arrow">&#9656;</span>
+  <div class="sop-step">ComBat_seq<small>arm×time kept</small></div>
+  <span class="sop-arrow">&#9656;</span>
+  <div class="sop-step">TMM log<sub>2</sub>CPM<small>vst() for PCA</small></div>
+  <span class="sop-arrow">&#9656;</span>
+  <div class="sop-step">dearseq<small>genes, modules</small></div>
+</div>
 ```
 
 # Design {#sec-design}
@@ -139,7 +199,6 @@ FASTP_ARGS="--adapter_sequence ACTGTCTCTTATACACATCT --adapter_sequence_r2 ACTGTC
 
 - **One Salmon run per sample, all its sequencing runs together.** Top-up runs of a library are technical replicates: joint quantification gives one consistent estimate. Summing `quant.sf` files across Salmon runs is valid for read counts only (not TPM, not effective lengths) and requires manual matching. nf-core/rnaseq [@ewels2020nfcore] (trimming with fastp included): one samplesheet row per FASTQ pair, **same `sample` ID** (reads concatenated before quantification).
 - `--gcBias --seqBias`: correction of fragment GC-content and sequence-specific (priming) biases [@patro2017salmon]. Reverse-stranded libraries: `strandedness = reverse` in the samplesheet (Salmon library type `ISR`); compatibility checked in the QC gate (@sec-qc).
-- One Salmon version per study. Salmon 2.x (rewrite, new index format) only after a ~20-sample pilot with unchanged gene counts versus 1.12.
 
 ```bash
 nextflow run nf-core/rnaseq -r 3.28.0 -profile apptainer -resume --input samples.csv --outdir res \
@@ -161,6 +220,11 @@ nextflow run nf-core/rnaseq -r 3.28.0 -profile apptainer -resume --input samples
 \end{warnbox}
 ```
 
+```{=html}
+<div class="warnbox"><strong>Sample order.</strong> Join counts and metadata by sample ID, never by position:
+<code>stopifnot(identical(colnames(counts), coldata$sample_id))</code> before every step.</div>
+```
+
 ```r
 txi <- tximport::tximport(files, type = "salmon", tx2gene = tx2gene,
                           countsFromAbundance = "lengthScaledTPM")
@@ -179,14 +243,14 @@ Single MultiQC report. Thresholds **cohort-relative** (median ± 3 MAD over the 
 | Mapping rate | `meta_info.json` | low tail |
 | Strandedness | `lib_format_counts.json` | few fragments compatible with `ISR` |
 | Globin (*HBA1/2*, *HBB*), *MT-RNR1/2* | gene counts | high tail; whole plate high = depletion failure |
-| *XIST* vs *RPS4Y1*, *DDX3Y*, *KDM5D* | log$_2$-CPM | mismatch with recorded sex: sample swap? |
+| *XIST* vs *RPS4Y1*, *DDX3Y*, *KDM5D* | log~2~-CPM | mismatch with recorded sex: sample swap? |
 | Outliers, batch share | PCA (`vst()`), PVCA [@li2009pvca] | isolated samples; large batch share (@sec-batch) |
 
 # Batch correction and normalization {#sec-batch}
 
 - **Assessment.** `DESeq2::vst()` [@love2014deseq2], PCA and `sistmr::PVCA` (share of variance per recorded factor: plate, globin depletion batch, arm, time, RIN…).
 - **Correction**, if needed: `sva::ComBat_seq` [@zhang2020combatseq] once, **on raw counts**, arm × time protected through `group`; adjusted counts remain integers. Library size not a batch variable (handled by normalization). PCA and PVCA repeated after correction. Two-step correction can overstate significance when groups are unevenly spread across batches [@nygaard2016batch]: hence the balanced design (@sec-design) and the one-step sensitivity analysis (@sec-de).
-- **Normalization.** Always **TMM + log$_2$-CPM** [@robinson2010tmm] (`sistmr::counts_normalization` default). TMM assumes most genes are not differentially expressed and corrects the compositional bias of whole blood (neutrophil shifts, residual globin). `TMMwsp` for zero-heavy, low-input data (e.g. finger-prick).
+- **Normalization.** Always **TMM + log~2~-CPM** [@robinson2010tmm] (`sistmr::counts_normalization` default). TMM assumes most genes are not differentially expressed and corrects the compositional bias of whole blood (neutrophil shifts, residual globin). `TMMwsp` for zero-heavy, low-input data (e.g. finger-prick).
 - **Exploration.** `vst()` then **PCA**, not UMAP or t-SNE: linear, global structure preserved, interpretable axes.
 
 ```r
@@ -200,7 +264,7 @@ logcpm <- sistmr::counts_normalization(counts_c, MARGIN = "col", norm_method = "
 # Differential expression {#sec-de}
 
 - **Primary: dearseq** [@gauthier2020dearseq], variance component score test, no assumption on the count distribution. Asymptotic test from 25 samples per group, permutation test below. Repeated measures: participant identifier in `sample_group`. Benjamini–Hochberg adjustment (`adjPval`), 5% FDR.
-- **Effect sizes.** log$_2$ fold changes from log$_2$-CPM; volcano plots with `sistmr::volcanoPlot`. Any fold-change filter fixed before the analysis, descriptive only.
+- **Effect sizes.** log~2~ fold changes from log~2~-CPM; volcano plots with `sistmr::volcanoPlot`. Any fold-change filter fixed before the analysis, descriptive only.
 - **Sensitivity: voom-limma** [@law2014voom] with `dream` [@hoffman2021dream] (random intercept per participant, gene-specific), on uncorrected counts with batch as a covariate (one-step alternative to @sec-batch). All the more important with the dearseq permutation test, which can suffer from limited statistical power [@hejblum2024neglecting]. Fold-change thresholds tested formally with TREAT [@mccarthy2009treat] (`variancePartition::getTreat`).
 - **No parametric count models** (DESeq2, edgeR) as primary analysis in large cohorts: inflated false discovery rates [@li2022exaggerated]. Benchmarks of this question: normalization before permutation, otherwise artificial false positives [@hejblum2024neglecting].
 - **Gene modules.** `dearseq::dgsa_seq` (time-course gene set test of [@agniel2017tcgsaseq]) with BloodGen3 [@altman2021bloodgen3] or BTM [@li2014btm]; same FDR and effect-size rules; `sistmr::Fingerprint` and module trajectories.
@@ -218,8 +282,12 @@ res <- dearseq::dear_seq(exprmat = as.matrix(logcpm), preprocessed = TRUE,
 - Raw FASTQ: [ENA](https://www.ebi.ac.uk/ena/browser/) (European Nucleotide Archive) by default; [EGA](https://ega-archive.org/) (European Genome-phenome Archive) when participant consent requires controlled access.
 - Analysis code: [Zenodo](https://zenodo.org/).
 
+```{=html}
+<h2 class="sop-unnumbered">References</h2>
+```
+
 ```{=latex}
-\vspace{0.3em}{\large\headfont\bfseries\color{navy} References}\par\vspace{0.1em}\scriptsize
+\vspace{0.3em}{\Large\headfont\bfseries\color{navy} References}\par\vspace{0.1em}\scriptsize
 \begin{multicols}{3}\raggedright
 ```
 
@@ -231,7 +299,7 @@ res <- dearseq::dear_seq(exprmat = as.matrix(logcpm), preprocessed = TRUE,
 ```
 
 ```{=latex}
-\vspace{0.3em}{\large\headfont\bfseries\color{navy} Software}\par\vspace{0.1em}\scriptsize
+\vspace{0.3em}{\Large\headfont\bfseries\color{navy} Software}\par\vspace{0.1em}\scriptsize
 \begin{multicols}{3}\raggedright
 \begin{itemize}[leftmargin=0.8em, label={}]
 \item \textbf{Nextflow}: \href{https://www.nextflow.io}{\nolinkurl{nextflow.io}}
@@ -256,3 +324,26 @@ res <- dearseq::dear_seq(exprmat = as.matrix(logcpm), preprocessed = TRUE,
 \end{multicols}
 ```
 
+```{=html}
+<h2 class="sop-unnumbered">Software</h2>
+<div class="software"><ul>
+  <li><strong>Nextflow</strong>: <a href="https://www.nextflow.io">nextflow.io</a></li>
+  <li><strong>nf-core/rnaseq</strong>: <a href="https://nf-co.re/rnaseq">nf-co.re/rnaseq</a></li>
+  <li><strong>Apptainer</strong>: <a href="https://apptainer.org">apptainer.org</a></li>
+  <li><strong>fastp</strong>: <a href="https://github.com/OpenGene/fastp">github.com/OpenGene/fastp</a></li>
+  <li><strong>Salmon</strong>: <a href="https://github.com/COMBINE-lab/salmon">github.com/COMBINE-lab/salmon</a></li>
+  <li><strong>MultiQC</strong>: <a href="https://github.com/MultiQC/MultiQC">github.com/MultiQC/MultiQC</a></li>
+  <li><strong>GENCODE</strong>: <a href="https://www.gencodegenes.org">gencodegenes.org</a></li>
+  <li><strong>tximport</strong>: <a href="https://bioconductor.org/packages/tximport">bioconductor.org/packages/tximport</a></li>
+  <li><strong>DESeq2</strong>: <a href="https://bioconductor.org/packages/DESeq2">bioconductor.org/packages/DESeq2</a></li>
+  <li><strong>edgeR</strong>: <a href="https://bioconductor.org/packages/edgeR">bioconductor.org/packages/edgeR</a></li>
+  <li><strong>sva (ComBat_seq)</strong>: <a href="https://bioconductor.org/packages/sva">bioconductor.org/packages/sva</a></li>
+  <li><strong>sistmr</strong>: <a href="https://github.com/sistm/sistmr">github.com/sistm/sistmr</a></li>
+  <li><strong>dearseq</strong>: <a href="https://bioconductor.org/packages/dearseq">bioconductor.org/packages/dearseq</a></li>
+  <li><strong>limma</strong>: <a href="https://bioconductor.org/packages/limma">bioconductor.org/packages/limma</a></li>
+  <li><strong>variancePartition (dream)</strong>: <a href="https://bioconductor.org/packages/variancePartition">bioconductor.org/packages/variancePartition</a></li>
+  <li><strong>BloodGen3Module</strong>: <a href="https://bioconductor.org/packages/BloodGen3Module">bioconductor.org/packages/BloodGen3Module</a></li>
+  <li><strong>tmod (BTM gene sets)</strong>: <a href="https://cran.r-project.org/package=tmod">cran.r-project.org/package=tmod</a></li>
+  <li><strong>renv</strong>: <a href="https://rstudio.github.io/renv/">rstudio.github.io/renv</a></li>
+</ul></div>
+```
