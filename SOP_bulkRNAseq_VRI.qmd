@@ -120,7 +120,7 @@ crossref:
 \node[st, right=of a] (b) {fastp\\\textcolor{accentdark}{adapters, poly-G}};
 \node[st, right=of b] (c) {Salmon\\\textcolor{accentdark}{genome decoys}};
 \node[st, right=of c] (d) {tximport\\\textcolor{accentdark}{GTF tx2gene}};
-\node[st, right=of d] (e) {QC gate\\\textcolor{accentdark}{RIN, MAD flags}};
+\node[st, right=of d] (e) {Data QC\\\textcolor{accentdark}{RIN, sex, PCA}};
 \node[st, right=of e] (f) {ComBat\_seq\\\textcolor{accentdark}{arm×time kept}};
 \node[st, right=of f] (g) {TMM log$_2$CPM\\\textcolor{accentdark}{vst() for PCA}};
 \node[st, right=of g] (h) {dearseq\\\textcolor{accentdark}{genes, modules}};
@@ -148,7 +148,7 @@ crossref:
   <span class="sop-arrow">&#9656;</span>
   <div class="sop-step">tximport<small>GTF tx2gene</small></div>
   <span class="sop-arrow">&#9656;</span>
-  <div class="sop-step">QC gate<small>RIN, MAD flags</small></div>
+  <div class="sop-step">Data QC<small>RIN, sex, PCA</small></div>
   <span class="sop-arrow">&#9656;</span>
   <div class="sop-step">ComBat_seq<small>arm×time kept</small></div>
   <span class="sop-arrow">&#9656;</span>
@@ -171,47 +171,82 @@ Batches planned with the statistician before any processing: batch correction is
       Target: ≥ 50 M read pairs per sample.
     - *PBMC*: same protocol, without globin depletion.
 - **Allocation.** Arm × time point balanced across *extraction plates*, *library plates* and *sequencing runs*. One pooled-RNA reference per library plate (plate-to-plate drift), and try to rely on constant kit lots.
-- **Sample sheet.** Sample ID, participant, time point, arm, sex, age, extraction batch, RIN, globin depletion batch, library plate, kit lot, sequencing run. Used by the QC gate (@sec-qc) and the batch assessment (@sec-batch).
-- **Globin.** Depletion mainly recovers sequencing depth [@harrington2020globin]. `GLOBINclear` run in batches: residual globin monitored (@sec-qc), depletion batch treated as a potential batch effect (@sec-batch). *PBMC*: globin reads close to zero, used as a red-cell contamination check.
+- **Sample sheet.** Sample ID, participant, time point, arm, sex, age, extraction batch, RIN, globin purification batch, library plate, kit lot, sequencing run. Used by the Data QC (@sec-dataqc) and the batch assessment (@sec-batch).
 
 # Reference {#sec-reference}
 
-GENCODE 50 (June 2026) on the GRCh38 primary assembly (no alternative haplotypes) [@mudge2025gencode]. Salmon index with the full genome as *decoy* [@srivastava2020alignment]: reads from unannotated regions (introns, intergenic transcription) absorbed by the decoy rather than forced onto the closest transcript. Index built once and frozen for the whole study (a new annotation changes gene definitions and counts); md5 checksum archived (@sec-repro).
+GENCODE 50 (June 2026) on the GRCh38 primary assembly (no alternative haplotypes) [@mudge2025gencode]. Transcript sequences extracted from the genome FASTA and the GTF with gffread [@pertea2020gff], so that index and annotation describe exactly the same transcripts. Salmon index with the full genome as *decoy* [@srivastava2020alignment]: reads from unannotated regions (introns, intergenic transcription) absorbed by the decoy rather than forced onto the closest transcript. Index built once and frozen for the whole study (a new annotation changes gene definitions and counts); md5 checksum archived (@sec-repro).
 
 ```bash
-zgrep '^>' GRCh38.primary_assembly.genome.fa.gz | cut -d ' ' -f 1 | tr -d '>' > decoys.txt
-cat gencode.v50.transcripts.fa.gz GRCh38.primary_assembly.genome.fa.gz > gentrome.fa.gz
-salmon index -t gentrome.fa.gz -d decoys.txt -k 31 --gencode -p 16 -i idx_gc50
+gunzip -k GRCh38.primary_assembly.genome.fa.gz gencode.v50.primary_assembly.annotation.gtf.gz
+gffread -w gencode.v50.transcripts.fa -g GRCh38.primary_assembly.genome.fa gencode.v50.primary_assembly.annotation.gtf
+grep '^>' GRCh38.primary_assembly.genome.fa | cut -d ' ' -f 1 | tr -d '>' > decoys.txt
+cat gencode.v50.transcripts.fa GRCh38.primary_assembly.genome.fa | gzip > gentrome.fa.gz
+salmon index -t gentrome.fa.gz -d decoys.txt -k 31 -p 16 -i idx_gc50
 ```
 
-# Read QC and trimming {#sec-trimming}
+# Trimming and quantification (`nf-core/rnaseq`) 
 
-- fastp before/after reports, aggregated with MultiQC [@ewels2016multiqc]: adapter and poly-G content, failing runs.
-- **fastp** [@chen2025fastp], restricted to: adapter `ACTGTCTCTTATACACATCT` (Illumina Stranded mRNA Prep); first base of each read (T overhang added at ligation, removal recommended by Illumina); poly-G tails (two-colour chemistry of the NextSeq 2000, where "no signal" is called G); minimum length 31 bp, the k-mer size of the index. Pairs with a read below 31 bp discarded.
+## Trimming {#sec-trimming}
+
+- **fastp** [@chen2025fastp], restricted to: adapter `ACTGTCTCTTATACACATCT` (Illumina Stranded mRNA Prep); first base of each read (T overhang added at ligation, removal recommended by Illumina); poly-G tails (two-colour chemistry of the NextSeq 2000, where "no signal" is called G); minimum length 31 bp (default), the k-mer size of the index. Pairs with a read below 31 bp discarded.
 - No quality trimming or filtering: quality trimming shifts expression estimates [@williams2016trimming], and gene-level quantification does not require it [@liao2020trimming].
+
 
 ```bash
 FASTP_ARGS="--adapter_sequence ACTGTCTCTTATACACATCT --adapter_sequence_r2 ACTGTCTCTTATACACATCT \
   --trim_front1 1 --trim_front2 1 --trim_poly_g --disable_quality_filtering --length_required 31"
 ```
 
-# Quantification: Salmon selective alignment [@patro2017salmon] {#sec-quant}
+## Quantification: `salmon` selective alignment [@patro2017salmon] {#sec-quant}
 
 - **One Salmon run per sample, all its sequencing runs together.** Top-up runs of a library are technical replicates: joint quantification gives one consistent estimate. Summing `quant.sf` files across Salmon runs is valid for read counts only (not TPM, not effective lengths) and requires manual matching. nf-core/rnaseq [@ewels2020nfcore] (trimming with fastp included): one samplesheet row per FASTQ pair, **same `sample` ID** (reads concatenated before quantification).
-- `--gcBias --seqBias`: correction of fragment GC-content and sequence-specific (priming) biases [@patro2017salmon]. Reverse-stranded libraries: `strandedness = reverse` in the samplesheet (Salmon library type `ISR`); compatibility checked in the QC gate (@sec-qc).
+- `--gcBias --seqBias`: correction of fragment GC-content and sequence-specific (priming) biases [@patro2017salmon]. Reverse-stranded libraries: `strandedness = reverse` in the samplesheet (Salmon library type `ISR`); compatibility checked in the technical QC (@sec-techqc).
 
 ```bash
 nextflow run nf-core/rnaseq -r 3.28.0 -profile apptainer -resume --input samples.csv --outdir res \
-  --trimmer fastp --extra_fastp_args "$FASTP_ARGS" --skip_fastqc --fasta GRCh38.primary_assembly.genome.fa.gz \
-  --gtf gencode.v50.primary_assembly.annotation.gtf.gz --gencode --salmon_index idx_gc50 \
-  --skip_alignment --pseudo_aligner salmon --extra_salmon_quant_args "--gcBias --seqBias"
+  --trimmer fastp --extra_fastp_args "$FASTP_ARGS" --skip_fastqc \
+  --fasta GRCh38.primary_assembly.genome.fa.gz --gtf gencode.v50.primary_assembly.annotation.gtf.gz \
+  --transcript_fasta gencode.v50.transcripts.fa --gencode false \
+  --gtf_group_features gene_id --gtf_extra_attributes gene_name \
+  --skip_alignment --pseudo_aligner salmon --salmon_index idx_gc50 --pseudo_aligner_kmer_size 31 \
+  --extra_salmon_quant_args "--gcBias --seqBias" --skip_quantification_merge false \
+  --skip_multiqc false --multiqc_title "<study_name>"
 ```
 
-# Gene-level matrix (`R`) {#sec-matrix}
+# Technical QC (`MultiQC`) {#sec-techqc}
 
-- `tximport` [@soneson2016tximport], `countsFromAbundance = "lengthScaledTPM"`: counts corrected for between-sample differences in average transcript length, usable by count-based methods.
-- Transcript-to-gene table and gene names from the **same GTF** as the index (no biomaRt which queries the current Ensembl release, itself drifting away from the quantification annotation).
+Control library preparation and sequencing work. Per library and per sequencing run, on the MultiQC report produced by `nf-core/rnaseq` (`res/multiqc/`) [@ewels2016multiqc]: `fastp`, `salmon` and strandedness modules only (no alignment-based modules, since `--skip_alignment` produces no BAM). Thresholds cohort-relative (median ± 3 MAD over the whole cohort), except strandedness. Flags examined run by run and plate by plate: a whole run or plate flagged is a processing failure, to be re-sequenced or re-prepared rather than excluded.
+
+| Source | Tool | Interpretation |
+|:----------------------------------|:-----------------------|:----------------------------------------------|
+| Read pairs | fastp | below target (≥ 50 M): top-up run (@sec-quant) |
+| Adapter, poly-G content, pairs discarded (< 31 bp) | fastp | high tail: library or run problem |
+| Mapping rate | Salmon `meta_info.json` | low tail |
+| Strandedness | Salmon `lib_format_counts.json` | few fragments compatible with `ISR`: wrong kit or samplesheet |
+
+
+# Gene-level matrix to be shared (`R`) {#sec-matrix}
+
+- Gene-level matrices from `tximport` [@soneson2016tximport], run by `nf-core/rnaseq` at the end of quantification: `salmon.merged.gene_counts_length_scaled.tsv` (`countsFromAbundance = "lengthScaledTPM"`), i.e. continuous counts corrected for between-sample differences in average transcript length.
+- Transcript-to-gene table and gene names from the **same GTF** as the index (no `biomaRt` which queries the current *Ensembl* release, itself drifting away from the quantification annotation).
 - **No gene filtering**, except genes with zero variance across samples (untestable).
+
+```r
+counts_aligned <- read.delim("res/salmon/salmon.merged.gene_counts_length_scaled.tsv",
+                     row.names = 1, check.names = FALSE)[, -1]
+counts_aligned <- counts_aligned[apply(counts_aligned, 1, var) > 0, ]                     
+```
+
+```{=latex}
+\begin{warnbox}
+\raggedright\textbf{\color{warnline}=> Shared count matrix.} \texttt{salmon.merged.gene\_counts\_length\_scaled.tsv}, as written by nf-core/rnaseq: gene-level, \emph{non-integer} lengthScaledTPM counts, GENCODE 50 \texttt{gene\_id} and \texttt{gene\_name}, one column per sample ID. Shared \textbf{before} any rounding, gene filtering, batch correction or normalization; each analysis applies those steps itself.
+\end{warnbox}
+```
+
+```{=html}
+<div class="warnbox"><strong>Shared count matrix.</strong> <code>salmon.merged.gene_counts_length_scaled.tsv</code>, as written by nf-core/rnaseq: gene-level, <em>non-integer</em> lengthScaledTPM counts, GENCODE 50 <code>gene_id</code> and <code>gene_name</code>, one column per sample ID. Shared <strong>before</strong> any rounding, gene filtering, batch correction or normalization; each analysis applies those steps itself.</div>
+```
 
 ```{=latex}
 \begin{warnbox}
@@ -225,35 +260,27 @@ nextflow run nf-core/rnaseq -r 3.28.0 -profile apptainer -resume --input samples
 <code>stopifnot(identical(colnames(counts), coldata$sample_id))</code> before every step.</div>
 ```
 
-```r
-txi <- tximport::tximport(files, type = "salmon", tx2gene = tx2gene,
-                          countsFromAbundance = "lengthScaledTPM")
-counts <- round(txi$counts)
-counts <- counts[apply(counts, 1, var) > 0, ]
-```
 
-# Quality control gate {#sec-qc}
+# Data QC (`R`) {#sec-dataqc}
 
-Single MultiQC report. Thresholds **cohort-relative** (median ± 3 MAD over the whole cohort), except RIN and strandedness: absolute values depend on protocol and RNA quality. Flags then examined plate by plate (a whole plate flagged = processing failure). A flag triggers an inspection, not an exclusion; only exception: RIN, at the sample level, keeping the participant's other time points. Every exclusion recorded with its reason in a versioned file.
+Every exclusion/modification, technical or data, recorded with its reason in a versioned file shared with the matrix (@sec-repro).
 
-| Metric | Source | Flag and action |
+| Cause | Evidence | Interpretation |
 |:----------------------------------|:-----------------------|:----------------------------------------------|
 | RIN | sample sheet | < 6: remove the **sample**, not the participant |
-| Read pairs, adapter and poly-G content | fastp | low tail |
-| Mapping rate | `meta_info.json` | low tail |
-| Strandedness | `lib_format_counts.json` | few fragments compatible with `ISR` |
-| Globin (*HBA1/2*, *HBB*), *MT-RNR1/2* | gene counts | high tail; whole plate high = depletion failure |
 | *XIST* vs *RPS4Y1*, *DDX3Y*, *KDM5D* | log~2~-CPM | mismatch with recorded sex: sample swap? |
-| Outliers, batch share | PCA (`vst()`), PVCA [@li2009pvca] | isolated samples; large batch share (@sec-batch) |
+| Outliers, batch share, main signal | PCA (`vst()`), PVCA [@li2009pvca] | isolated samples; large batch share (@sec-batch) |
 
 # Batch correction and normalization {#sec-batch}
 
-- **Assessment.** `DESeq2::vst()` [@love2014deseq2], PCA and `sistmr::PVCA` (share of variance per recorded factor: plate, globin depletion batch, arm, time, RIN…).
+- **Assessment.** `DESeq2::vst()` [@love2014deseq2], PCA and `sistmr::PVCA` (share of variance per recorded factor: plate, globin purification batch, arm, time, RIN…).
 - **Correction**, if needed: `sva::ComBat_seq` [@zhang2020combatseq] once, **on raw counts**, arm × time protected through `group`; adjusted counts remain integers. Library size not a batch variable (handled by normalization). PCA and PVCA repeated after correction. Two-step correction can overstate significance when groups are unevenly spread across batches [@nygaard2016batch]: hence the balanced design (@sec-design) and the one-step sensitivity analysis (@sec-de).
 - **Normalization.** Always **TMM + log~2~-CPM** [@robinson2010tmm] (`sistmr::counts_normalization` default). TMM assumes most genes are not differentially expressed and corrects the compositional bias of whole blood (neutrophil shifts, residual globin). `TMMwsp` for zero-heavy, low-input data (e.g. finger-prick).
 - **Exploration.** `vst()` then **PCA**, not UMAP or t-SNE: linear, global structure preserved, interpretable axes.
 
 ```r
+counts <- round(as.matrix(counts_aligned))
+
 vsd_raw <- DESeq2::vst(counts)
 counts_c <- sva::ComBat_seq(counts, batch = coldata$plate,
                             group = interaction(coldata$arm, coldata$time))
@@ -263,8 +290,8 @@ logcpm <- sistmr::counts_normalization(counts_c, MARGIN = "col", norm_method = "
 
 # Differential expression {#sec-de}
 
-- **Primary: dearseq** [@gauthier2020dearseq], variance component score test, no assumption on the count distribution. Asymptotic test from 25 samples per group, permutation test below. Repeated measures: participant identifier in `sample_group`. Benjamini–Hochberg adjustment (`adjPval`), 5% FDR.
-- **Effect sizes.** log~2~ fold changes from log~2~-CPM; volcano plots with `sistmr::volcanoPlot`. Any fold-change filter fixed before the analysis, descriptive only.
+- **Primary: dearseq** [@gauthier2020dearseq], variance component score test, no assumption on the count distribution. *Asymptotic test* from 25 samples per group. Below that, *permutation test* with the adaptive defaults (`n_perm = 1000`, `adaptive = TRUE`, `max_adaptive = 64000`): genes with fewer than 5 exceedances receive up to 86,000 permutations, enough to detect from about 7 DE genes among 30,000 at 5% FDR; `max_adaptive = 256000` (up to 342,000 permutations) when fewer are expected. Do not raise `n_perm` instead: above `max_adaptive` it disables the adaptive step. With repeated measures, check that the number of possible permutations exceeds this total. `set.seed()` fixed and reported.
+- **Effect sizes.** log~2~ fold changes from `dream` [@hoffman2021dream] on the same log~2~-CPM, design, covariates and precision weights (`res$precision_weights`) as `dearseq`, random intercept per participant; one contrast per level against baseline. `dream` p-values not used: significance from dearseq only. Volcano plots with `sistmr::volcanoPlot`. Any fold-change filter fixed before the analysis, descriptive only (to avoid double-dipping).
 - **Sensitivity: voom-limma** [@law2014voom] with `dream` [@hoffman2021dream] (random intercept per participant, gene-specific), on uncorrected counts with batch as a covariate (one-step alternative to @sec-batch). All the more important with the dearseq permutation test, which can suffer from limited statistical power [@hejblum2024neglecting]. Fold-change thresholds tested formally with TREAT [@mccarthy2009treat] (`variancePartition::getTreat`).
 - **No parametric count models** (DESeq2, edgeR) as primary analysis in large cohorts: inflated false discovery rates [@li2022exaggerated]. Benchmarks of this question: normalization before permutation, otherwise artificial false positives [@hejblum2024neglecting].
 - **Gene modules.** `dearseq::dgsa_seq` (time-course gene set test of [@agniel2017tcgsaseq]) with BloodGen3 [@altman2021bloodgen3] or BTM [@li2014btm]; same FDR and effect-size rules; `sistmr::Fingerprint` and module trajectories.
@@ -274,13 +301,22 @@ res <- dearseq::dear_seq(exprmat = as.matrix(logcpm), preprocessed = TRUE,
   variables2test = model.matrix(~ time, data = coldata)[, -1, drop = FALSE],
   covariates = model.matrix(~ sex + age, data = coldata),
   sample_group = coldata$participant, which_test = "asymptotic")
+# < 25 samples per group: set.seed(); which_test = "permutation" (adaptive defaults)
+
+rownames(coldata) <- coldata$sample_id
+fit <- variancePartition::dream(
+  new("EList", list(E = as.matrix(logcpm), weights = res$precision_weights)),
+  ~ time + sex + age + (1 | participant), data = coldata)
+lfc <- variancePartition::topTable(variancePartition::eBayes(fit), coef = "timeD28",
+  number = Inf, confint = TRUE, sort.by = "none")[, c("logFC", "CI.L", "CI.R")]
 ```
 
 # Reproducibility and data sharing {#sec-repro}
 
-- Archived with each analysis: pipeline `software_versions.yml`, md5 checksum of the Salmon index, `renv.lock` of the R session.
-- Raw FASTQ: [ENA](https://www.ebi.ac.uk/ena/browser/) (European Nucleotide Archive) by default; [EGA](https://ega-archive.org/) (European Genome-phenome Archive) when participant consent requires controlled access.
-- Analysis code: [Zenodo](https://zenodo.org/).
+ - Archived with each analysis: pipeline `software_versions.yml`, md5 checksum of the Salmon index, `renv.lock` of the R session.
+ - Raw FASTQ: [ENA](https://www.ebi.ac.uk/ena/browser/) (European Nucleotide Archive) by default; [EGA](https://ega-archive.org/) (European Genome-phenome Archive) when participant consent requires controlled access.
+ - Processed data: the non-integer gene count matrix (@sec-matrix), with the samplesheet, sample metadata and QC exclusion file (technical and data flags).
+ - Analysis code: [Zenodo](https://zenodo.org/).
 
 ```{=html}
 <h2 class="sop-unnumbered">References</h2>
