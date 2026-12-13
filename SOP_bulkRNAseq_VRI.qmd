@@ -117,13 +117,13 @@ crossref:
   st/.style={draw=accent, fill=codebg, rounded corners=2pt, line width=0.6pt, font=\headfont\scriptsize, align=center, minimum height=0.72cm, text width=2.02cm, inner sep=1pt},
   ar/.style={-{Stealth[length=3pt]}, accentdark, line width=0.6pt}]
 \node[st] (a) {Design\\\textcolor{accentdark}{balanced plates}};
-\node[st, right=of a] (b) {fastp\\\textcolor{accentdark}{adapters, poly-G}};
-\node[st, right=of b] (c) {Salmon\\\textcolor{accentdark}{genome decoys}};
-\node[st, right=of c] (d) {tximport\\\textcolor{accentdark}{GTF tx2gene}};
+\node[st, right=of a] (b) {fastp + Salmon\\\textcolor{accentdark}{nf-core/rnaseq}};
+\node[st, right=of b] (c) {Technical QC\\\textcolor{accentdark}{MultiQC}};
+\node[st, right=of c] (d) {Shared matrix\\\textcolor{accentdark}{non-integer counts}};
 \node[st, right=of d] (e) {Data QC\\\textcolor{accentdark}{RIN, sex, PCA}};
 \node[st, right=of e] (f) {ComBat\_seq\\\textcolor{accentdark}{arm×time kept}};
 \node[st, right=of f] (g) {TMM log$_2$CPM\\\textcolor{accentdark}{vst() for PCA}};
-\node[st, right=of g] (h) {dearseq\\\textcolor{accentdark}{genes, modules}};
+\node[st, right=of g] (h) {\texttt{dearseq}\\\textcolor{accentdark}{genes, gene sets, + \texttt{dream} log$_2$FC}};
 \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g,g/h} \draw[ar] (\x) -- (\y);
 \end{tikzpicture}
 \end{center}
@@ -142,11 +142,11 @@ crossref:
 <div class="sop-strip">
   <div class="sop-step">Design<small>balanced plates</small></div>
   <span class="sop-arrow">&#9656;</span>
-  <div class="sop-step">fastp<small>adapters, poly-G</small></div>
+  <div class="sop-step">fastp + Salmon<small>nf-core/rnaseq</small></div>
   <span class="sop-arrow">&#9656;</span>
-  <div class="sop-step">Salmon<small>genome decoys</small></div>
+  <div class="sop-step">Technical QC<small>MultiQC</small></div>
   <span class="sop-arrow">&#9656;</span>
-  <div class="sop-step">tximport<small>GTF tx2gene</small></div>
+  <div class="sop-step">Shared matrix<small>non-integer counts</small></div>
   <span class="sop-arrow">&#9656;</span>
   <div class="sop-step">Data QC<small>RIN, sex, PCA</small></div>
   <span class="sop-arrow">&#9656;</span>
@@ -154,7 +154,7 @@ crossref:
   <span class="sop-arrow">&#9656;</span>
   <div class="sop-step">TMM log<sub>2</sub>CPM<small>vst() for PCA</small></div>
   <span class="sop-arrow">&#9656;</span>
-  <div class="sop-step">dearseq<small>genes, modules</small></div>
+    <div class="sop-step">dearseq<small>genes, gene sets + dream log<sub>2</sub>FC</small></div>
 </div>
 ```
 
