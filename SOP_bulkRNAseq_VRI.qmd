@@ -6,9 +6,9 @@ format:
     number-sections: true
     number-depth: 1
     code-links:
-      - text: GitHub repository
+      - text: GitHub sources
         icon: github
-        href: https://github.com/<org>/<repo>
+        href: https://github.com/sistm/VRI-bulkRNAseq-processing-analysis-pipeline
     include-in-header:
       text: |
         <style>
@@ -19,6 +19,7 @@ format:
         .sop-header { display:flex; align-items:center; gap:1.2rem; border-bottom:3px solid var(--navy); padding-bottom:.6rem; margin-bottom:.8rem; }
         .sop-header img { width:190px; flex-shrink:0; }
         .sop-links { display:flex; gap:1.2rem; margin:.3rem 0 0 0; font-size: 1.1rem; font-family:"Fira Sans","Helvetica Neue",Arial,sans-serif; }
+        .quarto-alternate-formats h2, .quarto-code-links h2 { display:none; } .quarto-code-links { margin-top:-0.5rem; }
         .sop-title { color:var(--navy); font-size:1.3rem; font-weight:600; line-height:1.2; margin:0 0 .3rem 0; border:none; }
         .sop-subtitle { color:var(--accent); margin:0 0 .15rem 0; }
         .sop-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; color:var(--navy); margin:0; font-size:.95rem; }
@@ -102,6 +103,7 @@ bibliography: references.bib
 csl: compact-numeric.csl
 link-citations: true
 commit-date: "local build"
+sop-version: "0.99.0"
 crossref:
   sec-prefix: "§"
 ---
@@ -114,7 +116,7 @@ crossref:
 \begin{minipage}[c]{0.74\linewidth}
 {\headfont\color{navy}\bfseries\Large Bulk RNA-seq of whole blood (Tempus) and PBMC\\in large human cohorts: recommended pipeline}\\[0.35em]
 {\headfont\small\color{accent}VRI Shared protocol for the processing and analysis of bulk RNA-seq data}\\[0.1em]
-{\headfont\small\color{navy}Quentin Laval, Cécile Lefebvre, Boris P. Hejblum}\hfill{\headfont\small\color{accent}Version 0.99.0, {{< meta commit-date >}}}
+{\headfont\small\color{navy}Quentin Laval, Cécile Lefebvre, Boris P. Hejblum}\hfill{\headfont\small\color{accent}Version {{< meta sop-version >}}, {{< meta commit-date >}}}
 \end{minipage}
 \end{tcolorbox}
 \vspace{-0.1em}
@@ -142,8 +144,8 @@ crossref:
   <div>
     <p class="sop-title">Bulk RNA-seq of whole blood (Tempus) and PBMC<br>in large human cohorts: recommended pipeline</p>
     <p class="sop-subtitle">VRI Shared protocol for the processing and analysis of bulk RNA-seq data</p>
-    <p class="sop-meta"><span>Quentin Laval, Cécile Lefebvre, Boris P. Hejblum</span><span>Version 0.99.0, {{< meta commit-date >}}</span></p>
-        <p class="sop-links"><a href="SOP_bulkRNAseq_VRI.pdf" title="PDF version" aria-label="PDF version"><i class="bi bi-file-earmark-pdf"></i></a><a href="https://github.com/<org>/<repo>" title="GitHub repository" aria-label="GitHub repository"><i class="bi bi-github"></i></a></p>
+    <p class="sop-meta"><span>Quentin Laval, Cécile Lefebvre, Boris P. Hejblum</span><span>Version {{< meta sop-version >}}, {{< meta commit-date >}}</span></p>
+        <p class="sop-links"><a href="SOP_bulkRNAseq_VRI.pdf" title="PDF version" aria-label="PDF version"><i class="bi bi-file-earmark-pdf"></i></a><a href="https://github.com/sistm/VRI-bulkRNAseq-processing-analysis-pipeline" title="GitHub repository" aria-label="GitHub repository"><i class="bi bi-github"></i></a></p>
   </div>
 </header>
 <div class="sop-strip">
