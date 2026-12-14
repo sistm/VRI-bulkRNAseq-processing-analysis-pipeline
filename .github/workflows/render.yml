@@ -24,7 +24,7 @@ jobs:
           tinytex: true
       - name: Render HTML and PDF
         run: |
-          quarto render SOP_bulkRNAseq_VRI.qmd
+          quarto render SOP_bulkRNAseq_VRI.qmd -M commit-date:"$(git log -1 --format=%cd --date=format:'%-d %B %Y')"
           mkdir _site
           cp SOP_bulkRNAseq_VRI.html _site/index.html
           cp SOP_bulkRNAseq_VRI.pdf _site/
