@@ -8,7 +8,7 @@ format:
     code-links:
       - text: GitHub sources
         icon: github
-        href: https://github.com/sistm/VRI-bulkRNAseq-processing-analysis-pipeline
+        href: https://github.com/sistm/VRI-bulkRNAseq-processing-analysis-pipeline/blob/main/SOP_bulkRNAseq_VRI.qmd
     include-in-header:
       text: |
         <style>
@@ -173,11 +173,11 @@ Batches planned with the statistician before any processing: batch correction is
 
 - **Samples and libraries** 
     - *Whole blood in Tempus tubes*  
-      Total RNA: Tempus Spin RNA Isolation Kit (Invitrogen).  
-      Globin mRNA removal: GLOBINclear-Human Kit (Ambion).  
-      Libraries: Illumina Stranded mRNA Prep, Ligation (poly(A) selection, 25 to 1000 ng of intact RNA). 
-      Sequencing: NextSeq 2000, 200-cycle XLEAP-SBS reagents, 2×100 bp paired-end. 
-      Target: ≥ 50 M read pairs per sample.
+       - Total RNA: Tempus Spin RNA Isolation Kit (Invitrogen)
+       - Globin mRNA removal: GLOBINclear-Human Kit (Ambion)  
+       - Libraries: Illumina Stranded mRNA Prep, Ligation (poly(A) selection, 25 to 1000 ng of intact RNA)
+       - Sequencing: NextSeq 2000, 200-cycle XLEAP-SBS reagents, 2×100 bp paired-end
+       - Target: ≥ 50 M read pairs per sample
     - *PBMC*: same protocol, without globin depletion.
 - **Allocation.** Arm × time point balanced across *extraction plates*, *library plates* and *sequencing runs*. One pooled-RNA reference per library plate (plate-to-plate drift), and try to rely on constant kit lots.
 - **Sample sheet.** Sample ID, participant, time point, arm, sex, age, extraction batch, RIN, globin purification batch, library plate, kit lot, sequencing run. Used by the Data QC (@sec-dataqc) and the batch assessment (@sec-batch).
